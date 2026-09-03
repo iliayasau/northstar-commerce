@@ -37,7 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
           <span>{product.category}</span>
           <span aria-label={`${product.rating} out of 5 stars`}>
             ★ {product.rating}{' '}
-            <span className="text-muted-foreground/70">({product.reviewCount})</span>
+            <span className="text-muted-foreground">({product.reviewCount})</span>
           </span>
         </div>
         <CardTitle className="text-lg tracking-[-0.025em]">

@@ -10,13 +10,20 @@ const MAX_PAGE_SIZE = 24;
 const SORTS: ProductSort[] = ['featured', 'price-asc', 'price-desc', 'rating'];
 
 function normalizeSort(sort: string | undefined): ProductSort {
-  return SORTS.includes(sort as ProductSort) ? (sort as ProductSort) : 'featured';
+  return SORTS.includes(sort as ProductSort)
+    ? (sort as ProductSort)
+    : 'featured';
 }
 
-export function searchProducts(input: ProductSearchInput = {}): ProductConnection {
+export function searchProducts(
+  input: ProductSearchInput = {},
+): ProductConnection {
   const query = input.query?.trim().toLocaleLowerCase() ?? '';
   const category = input.category?.trim().toLocaleLowerCase() ?? '';
-  const pageSize = Math.min(Math.max(input.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
+  const pageSize = Math.min(
+    Math.max(input.pageSize ?? DEFAULT_PAGE_SIZE, 1),
+    MAX_PAGE_SIZE,
+  );
   const sort = normalizeSort(input.sort);
 
   const filtered = products.filter((product) => {

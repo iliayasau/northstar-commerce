@@ -1,71 +1,91 @@
 import { createHash, randomUUID } from 'node:crypto';
-
 import { NextResponse } from 'next/server';
-
-import { products } from '@/lib/commerce/products';
+import {
+  calculateTotals,
+  OrderConflict,
+  priceCart,
+} from '@/lib/commerce/order';
 import { orderSchema } from '@/lib/commerce/validation';
 
 export const runtime = 'nodejs';
 
-const DELIVERY_PRICE = { standard: 699, express: 1499 } as const;
+type Receipt = {
+  orderId: string;
+  status: 'confirmed';
+  totals: ReturnType<typeof calculateTotals>;
+};
+// Deliberately ephemeral: one process/isolate, 15-minute replay window, no address storage.
+const receipts = new Map<
+  string,
+  { fingerprint: string; receipt: Receipt; expiresAt: number }
+>();
+const REPLAY_WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
-  const parsed = orderSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
+  const key = request.headers.get('Idempotency-Key');
+  if (!key || !/^[A-Za-z0-9_-]{8,128}$/.test(key)) {
     return NextResponse.json(
-      { message: 'The order could not be validated.', issues: parsed.error.issues },
+      { message: 'A valid Idempotency-Key header is required.' },
       { status: 400 },
     );
   }
-
-  const catalogue = new Map(products.map((product) => [product.slug, product]));
-  let subtotalCents = 0;
-
-  for (const line of parsed.data.lines) {
-    const product = catalogue.get(line.slug);
-    if (!product) {
-      return NextResponse.json(
-        { message: `Product “${line.slug}” is no longer available.` },
-        { status: 409 },
-      );
-    }
-    if (line.quantity > product.stock) {
-      return NextResponse.json(
-        { message: `Only ${product.stock} units of ${product.name} remain.` },
-        { status: 409 },
-      );
-    }
-    subtotalCents += product.priceCents * line.quantity;
+  const parsed = orderSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      {
+        message: 'Check the order fields and try again.',
+        issues: parsed.error.issues,
+      },
+      { status: 400 },
+    );
   }
-
-  const deliveryCents =
-    parsed.data.deliveryOption === 'standard' && subtotalCents >= 7500
-      ? 0
-      : DELIVERY_PRICE[parsed.data.deliveryOption];
-  const taxRate = parsed.data.address.country === 'CA' ? 0.13 : 0.08;
-  const taxCents = Math.round((subtotalCents + deliveryCents) * taxRate);
-  const idempotencyKey = request.headers.get('Idempotency-Key');
-  const idFragment = idempotencyKey
-    ? createHash('sha256').update(idempotencyKey).digest('hex').slice(0, 10)
-    : randomUUID().replaceAll('-', '').slice(0, 10);
-  const orderId = `NS-${idFragment.toUpperCase()}`;
-
-  return NextResponse.json(
-    {
-      orderId,
+  const now = Date.now();
+  for (const [storedKey, entry] of receipts) {
+    if (entry.expiresAt <= now) receipts.delete(storedKey);
+  }
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify(parsed.data))
+    .digest('hex');
+  const previous = receipts.get(key);
+  if (previous) {
+    if (previous.fingerprint !== fingerprint) {
+      return NextResponse.json(
+        {
+          message:
+            'This request key was already used for a different order. Start a new checkout.',
+        },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json(previous.receipt, {
+      headers: { 'Cache-Control': 'no-store', 'Idempotency-Replayed': 'true' },
+    });
+  }
+  try {
+    const subtotalCents = priceCart(parsed.data.lines);
+    const receipt: Receipt = {
+      orderId: `NS-${randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`,
       status: 'confirmed',
-      totals: {
+      totals: calculateTotals(
         subtotalCents,
-        deliveryCents,
-        taxCents,
-        totalCents: subtotalCents + deliveryCents + taxCents,
-      },
-      delivery: {
-        option: parsed.data.deliveryOption,
-        recipient: `${parsed.data.address.firstName} ${parsed.data.address.lastName}`,
-        postalCode: parsed.data.address.postalCode.toUpperCase(),
-      },
-    },
-    { status: 201, headers: { 'Cache-Control': 'no-store' } },
-  );
+        parsed.data.deliveryOption,
+        parsed.data.address.country,
+      ),
+    };
+    if (receipts.size >= 200) receipts.delete(receipts.keys().next().value!);
+    receipts.set(key, {
+      fingerprint,
+      receipt,
+      expiresAt: now + REPLAY_WINDOW_MS,
+    });
+    return NextResponse.json(receipt, {
+      status: 201,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  } catch (error) {
+    if (error instanceof OrderConflict) {
+      return NextResponse.json({ message: error.message }, { status: 409 });
+    }
+    throw error;
+  }
 }

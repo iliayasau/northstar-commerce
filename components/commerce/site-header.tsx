@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { Leaf, Search, ShoppingBag } from 'lucide-react';
 
 import { useCart } from './cart-provider';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export function SiteHeader({ defaultQuery = '' }: { defaultQuery?: string }) {
   const { itemCount } = useCart();
@@ -13,7 +14,7 @@ export function SiteHeader({ defaultQuery = '' }: { defaultQuery?: string }) {
   return (
     <>
       <div className="bg-[#153f3a] px-5 py-2.5 text-center text-xs font-medium tracking-wide text-[#eff8f4]">
-        Free tracked delivery over $75 · 30-day returns
+        Portfolio demo · USD pricing · No payments or shipping
       </div>
       <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-5 px-5 py-4 lg:px-8">
@@ -52,24 +53,20 @@ export function SiteHeader({ defaultQuery = '' }: { defaultQuery?: string }) {
             />
           </form>
 
-          <Button
-            variant="outline"
-            size="lg"
-            className="ml-auto h-11 rounded-xl px-3.5"
-            nativeButton={false}
-            render={
-              <Link
-                href="/checkout"
-                aria-label={`Open shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-              />
-            }
+          <Link
+            href="/checkout"
+            aria-label={`Open shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'lg' }),
+              'ml-auto h-11 rounded-xl px-3.5',
+            )}
           >
             <ShoppingBag aria-hidden="true" />
             <span className="hidden sm:inline">Bag</span>
             <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground">
               {itemCount}
             </span>
-          </Button>
+          </Link>
         </div>
 
         <form action="/" method="get" className="px-5 pb-4 md:hidden">

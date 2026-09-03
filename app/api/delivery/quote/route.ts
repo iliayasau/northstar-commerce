@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { validPostalCode } from '@/lib/commerce/validation';
 
 export const runtime = 'nodejs';
 
@@ -10,16 +11,22 @@ const quoteRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const parsed = quoteRequestSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
+  const parsed = quoteRequestSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (
+    !parsed.success ||
+    !validPostalCode(parsed.data.postalCode, parsed.data.country)
+  ) {
     return NextResponse.json(
-      { message: 'Check the delivery address and try again.', issues: parsed.error.issues },
+      {
+        message:
+          'Check the postal or ZIP code for the selected country and try again.',
+      },
       { status: 400 },
     );
   }
 
-  const isRemoteCanadianArea =
-    parsed.data.country === 'CA' && /^[ABCEGHJKLMNPRSTVXY]/i.test(parsed.data.postalCode);
   const standardPrice = parsed.data.subtotalCents >= 7500 ? 0 : 699;
 
   return NextResponse.json(
@@ -30,14 +37,14 @@ export async function POST(request: Request) {
           id: 'standard',
           label: 'Tracked standard',
           priceCents: standardPrice,
-          estimatedDays: isRemoteCanadianArea ? { min: 4, max: 7 } : { min: 3, max: 5 },
+          estimatedDays: { min: 3, max: 5 },
           carbonNeutral: true,
         },
         {
           id: 'express',
           label: 'Priority express',
           priceCents: 1499,
-          estimatedDays: isRemoteCanadianArea ? { min: 2, max: 4 } : { min: 1, max: 2 },
+          estimatedDays: { min: 1, max: 2 },
           carbonNeutral: false,
         },
       ],

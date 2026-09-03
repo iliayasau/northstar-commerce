@@ -1,0 +1,12 @@
+.git
+.github
+.next
+.next-official
+.vinext
+dist
+node_modules
+playwright-report
+test-results
+work
+outputs
+npm-debug.log*

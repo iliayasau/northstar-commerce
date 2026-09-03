@@ -6,7 +6,8 @@ export const products = [
     slug: 'aster-task-lamp',
     name: 'Aster Task Lamp',
     category: 'Workplace',
-    description: 'A dimmable, low-glare desk lamp with a compact weighted base.',
+    description:
+      'A dimmable, low-glare desk lamp with a compact weighted base.',
     priceCents: 14800,
     rating: 4.9,
     reviewCount: 126,
@@ -14,14 +15,19 @@ export const products = [
     featuredRank: 1,
     color: 'eucalyptus',
     materials: ['Powder-coated steel', 'Recycled aluminium'],
-    features: ['Three brightness levels', 'Replaceable LED module', 'Two-year cover'],
+    features: [
+      'Three brightness levels',
+      'Replaceable LED module',
+      'Two-year cover',
+    ],
   },
   {
     id: 'prod_orbit_headphones',
     slug: 'orbit-anc-headphones',
     name: 'Orbit ANC Headphones',
     category: 'Audio',
-    description: 'Comfortable over-ear headphones tuned for long focus sessions.',
+    description:
+      'Comfortable over-ear headphones tuned for long focus sessions.',
     priceCents: 21900,
     rating: 4.8,
     reviewCount: 84,
@@ -29,7 +35,11 @@ export const products = [
     featuredRank: 2,
     color: 'sand',
     materials: ['Recycled polymer', 'Protein leather'],
-    features: ['38-hour battery', 'Hybrid noise cancelling', 'Replaceable ear pads'],
+    features: [
+      '38-hour battery',
+      'Hybrid noise cancelling',
+      'Replaceable ear pads',
+    ],
   },
   {
     id: 'prod_foldaway_tote',
@@ -51,7 +61,8 @@ export const products = [
     slug: 'elm-cable-dock',
     name: 'Elm Cable Dock',
     category: 'Workplace',
-    description: 'A weighted hardwood dock that keeps four charging cables in reach.',
+    description:
+      'A weighted hardwood dock that keeps four charging cables in reach.',
     priceCents: 5800,
     rating: 4.8,
     reviewCount: 71,
@@ -59,14 +70,19 @@ export const products = [
     featuredRank: 4,
     color: 'walnut',
     materials: ['FSC-certified elm', 'Natural cork'],
-    features: ['Four cable channels', 'Non-slip cork base', 'Plastic-free finish'],
+    features: [
+      'Four cable channels',
+      'Non-slip cork base',
+      'Plastic-free finish',
+    ],
   },
   {
     id: 'prod_woven_mat',
     slug: 'woven-desk-mat',
     name: 'Woven Desk Mat',
     category: 'Workplace',
-    description: 'A warm, soft-touch work surface sized for keyboard and notebook.',
+    description:
+      'A warm, soft-touch work surface sized for keyboard and notebook.',
     priceCents: 7600,
     rating: 4.6,
     reviewCount: 92,
@@ -96,7 +112,8 @@ export const products = [
     slug: 'nomad-tech-pouch',
     name: 'Nomad Tech Pouch',
     category: 'Carry',
-    description: 'A slim organiser for cables, adapters, pens, and small tools.',
+    description:
+      'A slim organiser for cables, adapters, pens, and small tools.',
     priceCents: 6800,
     rating: 4.9,
     reviewCount: 147,
@@ -104,14 +121,19 @@ export const products = [
     featuredRank: 7,
     color: 'forest',
     materials: ['Recycled ripstop', 'YKK zip'],
-    features: ['Accordion opening', 'Six elastic loops', 'Repairable construction'],
+    features: [
+      'Accordion opening',
+      'Six elastic loops',
+      'Repairable construction',
+    ],
   },
   {
     id: 'prod_moss_riser',
     slug: 'moss-monitor-riser',
     name: 'Moss Monitor Riser',
     category: 'Workplace',
-    description: 'An elevated shelf that makes space for a keyboard and daily tools.',
+    description:
+      'An elevated shelf that makes space for a keyboard and daily tools.',
     priceCents: 12400,
     rating: 4.8,
     reviewCount: 51,
@@ -126,7 +148,8 @@ export const products = [
     slug: 'hearth-linen-throw',
     name: 'Hearth Linen Throw',
     category: 'Home',
-    description: 'A breathable, softly textured throw for cool work-from-home mornings.',
+    description:
+      'A breathable, softly textured throw for cool work-from-home mornings.',
     priceCents: 8900,
     rating: 4.6,
     reviewCount: 38,
@@ -141,7 +164,8 @@ export const products = [
     slug: 'pocket-field-notes',
     name: 'Pocket Field Notes',
     category: 'Carry',
-    description: 'Three stitched notebooks with fountain-pen-friendly dot grid paper.',
+    description:
+      'Three stitched notebooks with fountain-pen-friendly dot grid paper.',
     priceCents: 1800,
     rating: 4.8,
     reviewCount: 311,
@@ -156,7 +180,8 @@ export const products = [
     slug: 'juniper-desk-organiser',
     name: 'Juniper Desk Organiser',
     category: 'Workplace',
-    description: 'Modular trays that keep the objects you reach for most in order.',
+    description:
+      'Modular trays that keep the objects you reach for most in order.',
     priceCents: 7400,
     rating: 4.7,
     reviewCount: 59,
@@ -179,14 +204,19 @@ export const products = [
     featuredRank: 12,
     color: 'graphite',
     materials: ['Recycled aluminium', 'Silicone'],
-    features: ['Six height positions', 'Folds to 19 mm', 'Fits up to 16-inch laptops'],
+    features: [
+      'Six height positions',
+      'Folds to 19 mm',
+      'Fits up to 16-inch laptops',
+    ],
   },
   {
     id: 'prod_daybreak_kit',
     slug: 'daybreak-pour-over-kit',
     name: 'Daybreak Pour-over Kit',
     category: 'Home',
-    description: 'A balanced brewer and insulated carafe for a calm morning ritual.',
+    description:
+      'A balanced brewer and insulated carafe for a calm morning ritual.',
     priceCents: 9600,
     rating: 4.7,
     reviewCount: 73,
@@ -224,7 +254,11 @@ export const products = [
     featuredRank: 15,
     color: 'birch',
     materials: ['Birch veneer', 'Mineral glass'],
-    features: ['Silent movement', '30 cm diameter', 'Five-year mechanism warranty'],
+    features: [
+      'Silent movement',
+      '30 cm diameter',
+      'Five-year mechanism warranty',
+    ],
   },
 ] satisfies Product[];
 

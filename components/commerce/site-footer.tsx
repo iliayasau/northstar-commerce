@@ -23,7 +23,7 @@ export function SiteFooter() {
           </Link>
           <a
             className="inline-flex items-center gap-1.5 hover:underline"
-            href="https://github.com/"
+            href="https://github.com/iliayasau/northstar-commerce"
           >
             <Code2 className="size-4" aria-hidden="true" />
             GitHub

@@ -17,7 +17,7 @@ import {
 import { useCart } from './cart-provider';
 import { ProductVisual } from './product-visual';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/native-select';
 import { Separator } from '@/components/ui/separator';
 import { formatMoney } from '@/lib/commerce/money';
+import { calculateTotals } from '@/lib/commerce/order';
 import { products } from '@/lib/commerce/products';
 import type { AddressInput } from '@/lib/commerce/types';
 import {
@@ -34,6 +35,7 @@ import {
   requestDeliveryQuote,
   type DeliveryOption,
 } from '@/lib/integrations/commerce-rest-client';
+import { cn } from '@/lib/utils';
 
 const catalogue = new Map(products.map((product) => [product.slug, product]));
 
@@ -68,6 +70,7 @@ export function CheckoutForm() {
   const [postalCode, setPostalCode] = useState('');
   const [country, setCountry] = useState<'CA' | 'US'>('CA');
   const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOption[]>([]);
+  const [quotedFor, setQuotedFor] = useState('');
   const [deliveryId, setDeliveryId] = useState<DeliveryOption['id']>('standard');
   const [quotePending, setQuotePending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -87,7 +90,10 @@ export function CheckoutForm() {
     (total, line) => total + line.product.priceCents * line.quantity,
     0,
   );
-  const selectedDelivery = deliveryOptions.find((option) => option.id === deliveryId);
+  const quoteSignature = `${country}|${postalCode.trim().toUpperCase()}|${subtotalCents}`;
+  const validOptions = quotedFor === quoteSignature ? deliveryOptions : [];
+  const selectedDelivery = validOptions.find((option) => option.id === deliveryId);
+  const estimatedTotals = selectedDelivery ? calculateTotals(subtotalCents, selectedDelivery.id, country) : null;
 
   async function getQuote() {
     setError('');
@@ -104,6 +110,7 @@ export function CheckoutForm() {
         subtotalCents,
       });
       setDeliveryOptions(quote.options);
+      setQuotedFor(quoteSignature);
       setDeliveryId(quote.options[0]?.id ?? 'standard');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Delivery options are unavailable.');
@@ -144,7 +151,7 @@ export function CheckoutForm() {
       });
       setConfirmedOrder({ orderId: order.orderId, totalCents: order.totals.totalCents });
       clearCart();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The order could not be placed.');
     } finally {
@@ -158,7 +165,7 @@ export function CheckoutForm() {
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-[#d9ebe4] text-[#285d4d]">
           <CircleCheckBig className="size-8" aria-hidden="true" />
         </span>
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#9c6b43]">Order confirmed</p>
+        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#86542f]">Order confirmed</p>
         <h1 id="confirmation-heading" className="mt-2 text-4xl font-semibold tracking-[-0.045em] text-[#173b36]">Thanks — your demo order is in.</h1>
         <p className="mt-4 text-muted-foreground">Reference <strong className="font-mono text-foreground">{confirmedOrder.orderId}</strong> · {formatMoney(confirmedOrder.totalCents)}</p>
         <Alert className="mt-7 text-left">
@@ -166,7 +173,7 @@ export function CheckoutForm() {
           <AlertTitle>Portfolio-safe confirmation</AlertTitle>
           <AlertDescription>This demo validates the full order contract but does not charge a card, store personal details, or contact a fulfilment service.</AlertDescription>
         </Alert>
-        <Button className="mt-7" nativeButton={false} render={<Link href="/" />}>Continue shopping</Button>
+        <Link className={cn(buttonVariants(), 'mt-7')} href="/">Continue shopping</Link>
       </section>
     );
   }
@@ -176,7 +183,7 @@ export function CheckoutForm() {
       <section className="mx-auto max-w-2xl px-5 py-20 text-center lg:px-8" aria-labelledby="empty-bag-heading">
         <h1 id="empty-bag-heading" className="text-4xl font-semibold tracking-[-0.045em] text-[#173b36]">Your bag is ready for something useful.</h1>
         <p className="mt-4 text-muted-foreground">Add a product from the catalogue to exercise the complete checkout, address, delivery quote, and order flow.</p>
-        <Button className="mt-7" nativeButton={false} render={<Link href="/" />}><ArrowLeft aria-hidden="true" />Browse the catalogue</Button>
+        <Link className={cn(buttonVariants(), 'mt-7')} href="/"><ArrowLeft aria-hidden="true" />Browse the catalogue</Link>
       </section>
     );
   }
@@ -195,7 +202,7 @@ export function CheckoutForm() {
       </nav>
 
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9c6b43]">Secure demo checkout</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#86542f]">Secure demo checkout</p>
         <h1 className="mt-1 text-4xl font-semibold tracking-[-0.045em] text-[#173b36]">Delivery and review</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">Address details are sent only to the local order API for validation and are not persisted.</p>
       </div>
@@ -235,10 +242,10 @@ export function CheckoutForm() {
               </Button>
             </CardHeader>
             <CardContent>
-              {deliveryOptions.length ? (
+              {validOptions.length ? (
                 <fieldset className="space-y-3">
                   <legend className="sr-only">Choose a delivery option</legend>
-                  {deliveryOptions.map((option) => (
+                  {validOptions.map((option) => (
                     <label key={option.id} aria-label={`${option.label}, ${option.priceCents ? formatMoney(option.priceCents) : 'free'}, ${option.estimatedDays.min} to ${option.estimatedDays.max} business days`} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${deliveryId === option.id ? 'border-primary bg-[#eaf3ef]' : 'border-border hover:bg-muted/50'}`}>
                       <input type="radio" name="deliveryOption" value={option.id} checked={deliveryId === option.id} onChange={() => setDeliveryId(option.id)} className="mt-1 accent-[#153f3a]" />
                       <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-3 font-medium"><span>{option.label}</span><span>{option.priceCents ? formatMoney(option.priceCents) : 'Free'}</span></span><span className="mt-1 block text-sm text-muted-foreground">{option.estimatedDays.min}–{option.estimatedDays.max} business days{option.carbonNeutral ? ' · Carbon-neutral service' : ''}</span></span>
@@ -270,10 +277,10 @@ export function CheckoutForm() {
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd>{formatMoney(subtotalCents)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{selectedDelivery ? (selectedDelivery.priceCents ? formatMoney(selectedDelivery.priceCents) : 'Free') : 'Calculated next'}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted-foreground">Estimated tax</dt><dd>Calculated by API</dd></div>
+              <div className="flex justify-between"><dt className="text-muted-foreground">Illustrative tax</dt><dd>{estimatedTotals ? formatMoney(estimatedTotals.taxCents) : 'Choose delivery'}</dd></div>
             </dl>
             <Separator />
-            <div className="flex justify-between text-lg font-semibold"><span>Due after validation</span><span>{formatMoney(subtotalCents + (selectedDelivery?.priceCents ?? 0))}</span></div>
+            <div className="flex justify-between text-lg font-semibold"><span>Demo total (USD)</span><span>{estimatedTotals ? formatMoney(estimatedTotals.totalCents) : '—'}</span></div>
             <Button type="submit" className="h-12 w-full rounded-xl text-base" disabled={submitting || !selectedDelivery}>
               {submitting ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}
               {submitting ? 'Placing order…' : 'Place demo order'}

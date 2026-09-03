@@ -53,6 +53,8 @@ body {
 }
 
 :root {
+  --font-geist-sans: 'Segoe UI', Arial, Helvetica, sans-serif;
+  --font-geist-mono: 'Cascadia Code', Consolas, monospace;
   --background: oklch(0.985 0.006 88);
   --foreground: oklch(0.268 0.029 174);
   --card: oklch(0.997 0.002 88);
@@ -85,6 +87,11 @@ body {
   --sidebar-accent-foreground: oklch(0.34 0.066 173);
   --sidebar-border: oklch(0.875 0.018 87);
   --sidebar-ring: oklch(0.55 0.069 171);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
 .dark {

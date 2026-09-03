@@ -9,10 +9,11 @@ import { RelatedProducts } from '@/components/commerce/related-products';
 import { SiteFooter } from '@/components/commerce/site-footer';
 import { SiteHeader } from '@/components/commerce/site-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { formatMoney } from '@/lib/commerce/money';
 import { getProductBySlug, products } from '@/lib/commerce/products';
+import { cn } from '@/lib/utils';
 
 type ProductPageProps = { params: Promise<{ slug: string }> };
 
@@ -64,7 +65,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
           <div className="flex flex-col justify-center py-2">
             <div className="flex items-center justify-between gap-4">
-              <Badge variant="outline" className="border-[#9c6b43]/30 text-[#7d4f2b]">{product.category}</Badge>
+              <Badge variant="outline" className="border-[#86542f]/30 text-[#7d4f2b]">{product.category}</Badge>
               <span className="text-sm text-muted-foreground" aria-label={`${product.rating} out of 5 stars from ${product.reviewCount} reviews`}>
                 ★ {product.rating} · {product.reviewCount} reviews
               </span>
@@ -75,9 +76,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <p className="mt-2 text-sm text-[#467b67]">{product.stock > 10 ? 'In stock and ready to ship' : `Only ${product.stock} left in stock`}</p>
 
             <AddToCartButton slug={product.slug} className="mt-7 h-12 w-full rounded-xl text-base" />
-            <Button variant="outline" className="mt-3 h-11 rounded-xl" nativeButton={false} render={<Link href="/checkout" />}>
+            <Link href="/checkout" className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-11 rounded-xl')}>
               Go to checkout
-            </Button>
+            </Link>
 
             <div className="mt-7 grid grid-cols-3 gap-2 text-center text-xs text-muted-foreground">
               {[[PackageCheck, 'Tracked delivery'], [RotateCcw, '30-day returns'], [ShieldCheck, '2-year cover']].map(([Icon, label]) => (
@@ -109,7 +110,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </section>
 
         <section className="border-t border-border py-14 lg:py-20" aria-labelledby="related-heading">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9c6b43]">GraphQL-powered recommendations</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#86542f]">GraphQL-powered recommendations</p>
           <h2 id="related-heading" className="mb-7 mt-1 text-2xl font-semibold tracking-[-0.035em]">More from {product.category}</h2>
           <RelatedProducts category={product.category} excludeSlug={product.slug} />
         </section>

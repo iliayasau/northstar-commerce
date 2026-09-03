@@ -11,7 +11,7 @@ import { ProductCard } from '@/components/commerce/product-card';
 import { SiteFooter } from '@/components/commerce/site-footer';
 import { SiteHeader } from '@/components/commerce/site-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   NativeSelect,
   NativeSelectOption,
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/pagination';
 import { searchProducts } from '@/lib/commerce/catalogue';
 import { PRODUCT_CATEGORIES, type ProductSort } from '@/lib/commerce/types';
+import { cn } from '@/lib/utils';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -68,15 +69,15 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       <SiteHeader defaultQuery={query} />
 
       <section className="border-b border-border/70 bg-[#f6f2e9]">
-        <div className="mx-auto grid max-w-7xl gap-6 px-5 py-10 lg:grid-cols-[1fr_auto] lg:items-end lg:px-8 lg:py-14">
+        <div className="mx-auto grid max-w-7xl gap-6 px-5 py-6 lg:grid-cols-[1fr_auto] lg:items-end lg:px-8 lg:py-7">
           <div>
             <Badge
               variant="outline"
-              className="mb-4 border-[#9c6b43]/30 bg-white/60 text-[#7d4f2b]"
+              className="mb-2 border-[#86542f]/30 bg-white/60 text-[#7d4f2b]"
             >
               Spring edit · 15 useful things
             </Badge>
-            <h1 className="max-w-3xl text-balance text-4xl font-semibold tracking-[-0.045em] text-[#173b36] sm:text-5xl">
+            <h1 className="max-w-3xl text-balance text-3xl font-semibold tracking-[-0.045em] text-[#173b36] sm:text-4xl">
               Good tools for thoughtful everyday work.
             </h1>
             <p className="mt-4 max-w-2xl text-pretty text-base leading-7 text-[#53665f]">
@@ -94,7 +95,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
                 key={String(label)}
                 className="rounded-xl border border-[#173b36]/10 bg-white/65 px-3 py-3"
               >
-                <Icon className="mx-auto mb-1.5 size-4 text-[#9c6b43]" aria-hidden="true" />
+                <Icon className="mx-auto mb-1.5 size-4 text-[#86542f]" aria-hidden="true" />
                 <span>{String(label)}</span>
               </div>
             ))}
@@ -109,7 +110,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       >
         <div className="mb-7 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#9c6b43]">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#86542f]">
               Curated catalogue
             </p>
             <h2 id="catalogue-heading" className="text-2xl font-semibold tracking-[-0.035em]">
@@ -141,11 +142,11 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         </div>
 
         <div className="mb-6 flex gap-2 overflow-x-auto pb-1 lg:hidden" aria-label="Filter by category">
-          <Button variant={!category ? 'default' : 'outline'} size="sm" nativeButton={false} render={<Link href={pageHref(1, query, '', sort)} />}>All</Button>
+          <Link className={buttonVariants({ variant: !category ? 'default' : 'outline', size: 'sm' })} href={pageHref(1, query, '', sort)}>All</Link>
           {PRODUCT_CATEGORIES.map((item) => (
-            <Button key={item} variant={category === item ? 'default' : 'outline'} size="sm" nativeButton={false} render={<Link href={pageHref(1, query, item, sort)} />}>
+            <Link key={item} className={buttonVariants({ variant: category === item ? 'default' : 'outline', size: 'sm' })} href={pageHref(1, query, item, sort)}>
               {item}
-            </Button>
+            </Link>
           ))}
         </div>
 
@@ -191,7 +192,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
                   Try a broader term, remove the category filter, or browse all products.
                 </p>
-                <Button className="mt-5" nativeButton={false} render={<Link href="/#catalogue" />}>Clear filters</Button>
+                <Link className={cn(buttonVariants(), 'mt-5')} href="/#catalogue">Clear filters</Link>
               </div>
             )}
 

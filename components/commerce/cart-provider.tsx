@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import type { CartLineInput } from '@/lib/commerce/types';
+import { getProductBySlug } from '@/lib/commerce/products';
 
 const STORAGE_KEY = 'northstar-cart-v1';
 
@@ -39,7 +40,8 @@ function parseStoredCart(value: string | null): CartLineInput[] {
         typeof (line as CartLineInput).slug === 'string' &&
         Number.isInteger((line as CartLineInput).quantity) &&
         (line as CartLineInput).quantity > 0 &&
-        (line as CartLineInput).quantity <= 10,
+        (line as CartLineInput).quantity <= 10 &&
+        Boolean(getProductBySlug((line as CartLineInput).slug)),
     );
   } catch {
     return [];
@@ -54,7 +56,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      setLines(parseStoredCart(window.localStorage.getItem(STORAGE_KEY)));
+      try {
+        setLines(parseStoredCart(window.localStorage.getItem(STORAGE_KEY)));
+      } catch { /* Storage can be disabled; the in-memory bag still works. */ }
       setHasHydrated(true);
     });
     return () => {
@@ -64,23 +68,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (hasHydrated) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+      } catch { /* Persistence is best-effort and device-local only. */ }
     }
   }, [hasHydrated, lines]);
 
   const addItem = useCallback((slug: string) => {
+    const product = getProductBySlug(slug);
+    if (!product) return;
+    const limit = Math.min(product.stock, 10);
     setLines((current) => {
       const existing = current.find((line) => line.slug === slug);
       if (!existing) return [...current, { slug, quantity: 1 }];
       return current.map((line) =>
         line.slug === slug
-          ? { ...line, quantity: Math.min(line.quantity + 1, 10) }
+          ? { ...line, quantity: Math.min(line.quantity + 1, limit) }
           : line,
       );
     });
   }, []);
 
   const updateQuantity = useCallback((slug: string, quantity: number) => {
+    const product = getProductBySlug(slug);
+    if (!product || !Number.isInteger(quantity)) return;
     if (quantity <= 0) {
       setLines((current) => current.filter((line) => line.slug !== slug));
       return;
@@ -89,7 +100,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLines((current) =>
       current.map((line) =>
         line.slug === slug
-          ? { ...line, quantity: Math.min(Math.max(quantity, 1), 10) }
+          ? { ...line, quantity: Math.min(Math.max(quantity, 1), 10, product.stock) }
           : line,
       ),
     );
