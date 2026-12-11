@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -77,6 +77,13 @@ export function CheckoutForm() {
   const [error, setError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<{ orderId: string; totalCents: number } | null>(null);
   const idempotencyKey = useRef<string | null>(null);
+  const confirmationHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!confirmedOrder) return;
+    confirmationHeadingRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [confirmedOrder]);
 
   const detailedLines = useMemo(
     () =>
@@ -151,7 +158,6 @@ export function CheckoutForm() {
       });
       setConfirmedOrder({ orderId: order.orderId, totalCents: order.totals.totalCents });
       clearCart();
-      window.scrollTo({ top: 0, behavior: 'auto' });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The order could not be placed.');
     } finally {
@@ -166,7 +172,7 @@ export function CheckoutForm() {
           <CircleCheckBig className="size-8" aria-hidden="true" />
         </span>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#86542f]">Order confirmed</p>
-        <h1 id="confirmation-heading" className="mt-2 text-4xl font-semibold tracking-[-0.045em] text-[#173b36]">Thanks — your demo order is in.</h1>
+        <h1 ref={confirmationHeadingRef} id="confirmation-heading" tabIndex={-1} className="mt-2 text-4xl font-semibold tracking-[-0.045em] text-[#173b36]">Thanks — your demo order is in.</h1>
         <p className="mt-4 text-muted-foreground">Reference <strong className="font-mono text-foreground">{confirmedOrder.orderId}</strong> · {formatMoney(confirmedOrder.totalCents)}</p>
         <Alert className="mt-7 text-left">
           <Check aria-hidden="true" />

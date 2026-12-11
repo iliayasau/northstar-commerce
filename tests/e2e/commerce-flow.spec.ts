@@ -43,10 +43,12 @@ test('adds a product and completes the address and delivery flow', async ({
 
   await expect(page.getByText('Tracked standard')).toBeVisible();
   await page.getByRole('radio', { name: /Tracked standard/ }).check();
-  await page.getByRole('button', { name: 'Place demo order' }).click();
+  await page.getByRole('button', { name: 'Place demo order' }).press('Enter');
 
-  await expect(
-    page.getByRole('heading', { name: 'Thanks — your demo order is in.' }),
-  ).toBeVisible();
+  const confirmation = page.getByRole('heading', { name: 'Thanks — your demo order is in.' });
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Continue shopping' })).toBeFocused();
   await expect(page.getByText(/NS-[A-F0-9]{10}/)).toBeVisible();
 });
