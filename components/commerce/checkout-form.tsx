@@ -92,6 +92,13 @@ export function CheckoutForm() {
   );
   const quoteSignature = `${country}|${postalCode.trim().toUpperCase()}|${subtotalCents}`;
   const validOptions = quotedFor === quoteSignature ? deliveryOptions : [];
+  const deliveryStatus = quotePending
+    ? 'Checking delivery options.'
+    : validOptions.length
+      ? 'Delivery options are ready.'
+      : quotedFor && quotedFor !== quoteSignature
+        ? 'Delivery options changed. Request a new quote.'
+        : '';
   const selectedDelivery = validOptions.find((option) => option.id === deliveryId);
   const estimatedTotals = selectedDelivery ? calculateTotals(subtotalCents, selectedDelivery.id, country) : null;
 
@@ -242,6 +249,7 @@ export function CheckoutForm() {
               </Button>
             </CardHeader>
             <CardContent>
+              <output className="sr-only">{deliveryStatus}</output>
               {validOptions.length ? (
                 <fieldset className="space-y-3">
                   <legend className="sr-only">Choose a delivery option</legend>
