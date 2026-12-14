@@ -25,7 +25,7 @@ test('searches the catalogue and exposes accessible results', async ({
   expect(results.violations).toEqual([]);
 });
 
-test('adds a product and completes the address and delivery flow', async ({
+test('confirms the order with the street address edited after quoting', async ({
   page,
 }) => {
   await page.goto('/');
@@ -43,10 +43,32 @@ test('adds a product and completes the address and delivery flow', async ({
 
   await expect(page.getByText('Tracked standard')).toBeVisible();
   await page.getByRole('radio', { name: /Tracked standard/ }).check();
-  await page.getByRole('button', { name: 'Place demo order' }).click();
+  await page.getByLabel('Address line 1').fill('200 Queen Street');
+  const [orderResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/orders' &&
+        response.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Place demo order' }).click(),
+  ]);
+
+  expect(orderResponse.request().postDataJSON()).toMatchObject({
+    address: {
+      line1: '200 Queen Street',
+      city: 'Toronto',
+      region: 'ON',
+      postalCode: 'M5V 2T6',
+      country: 'CA',
+    },
+    deliveryOption: 'standard',
+  });
+  expect(orderResponse.status()).toBe(201);
+  const { orderId } = await orderResponse.json();
+  expect(orderId).toMatch(/^NS-[A-F0-9]{10}$/);
 
   await expect(
     page.getByRole('heading', { name: 'Thanks — your demo order is in.' }),
   ).toBeVisible();
-  await expect(page.getByText(/NS-[A-F0-9]{10}/)).toBeVisible();
+  await expect(page.getByText(orderId, { exact: true })).toBeVisible();
 });
