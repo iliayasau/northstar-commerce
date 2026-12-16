@@ -25,7 +25,7 @@ test('searches the catalogue and exposes accessible results', async ({
   expect(results.violations).toEqual([]);
 });
 
-test('confirms the order with the street address edited after quoting', async ({
+test('requires a fresh delivery quote after the postal code changes', async ({
   page,
 }) => {
   await page.goto('/');
@@ -42,15 +42,41 @@ test('confirms the order with the street address edited after quoting', async ({
   await page.getByRole('button', { name: 'Get options' }).click();
 
   await expect(page.getByText('Tracked standard')).toBeVisible();
-  await page.getByRole('radio', { name: /Tracked standard/ }).check();
+  const placeOrder = page.getByRole('button', { name: 'Place demo order' });
+  await expect(placeOrder).toBeEnabled();
+
   await page.getByLabel('Address line 1').fill('200 Queen Street');
+  await expect(placeOrder).toBeEnabled();
+
+  await page.getByLabel('Postal / ZIP code').fill('M5V 3A8');
+  await expect(page.getByRole('radio', { name: /Tracked standard/ })).toHaveCount(0);
+  await expect(placeOrder).toBeDisabled();
+
+  const [quoteResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/delivery/quote' &&
+        response.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Get options' }).click(),
+  ]);
+  expect(quoteResponse.status()).toBe(200);
+  expect(quoteResponse.request().postDataJSON()).toMatchObject({
+    postalCode: 'M5V 3A8',
+    country: 'CA',
+  });
+  expect(await quoteResponse.json()).toMatchObject({
+    destination: 'M5V 3A8, CA',
+  });
+  await page.getByRole('radio', { name: /Priority express/ }).check();
+  await expect(placeOrder).toBeEnabled();
   const [orderResponse] = await Promise.all([
     page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/api/orders' &&
         response.request().method() === 'POST',
     ),
-    page.getByRole('button', { name: 'Place demo order' }).click(),
+    placeOrder.click(),
   ]);
 
   expect(orderResponse.request().postDataJSON()).toMatchObject({
@@ -58,10 +84,10 @@ test('confirms the order with the street address edited after quoting', async ({
       line1: '200 Queen Street',
       city: 'Toronto',
       region: 'ON',
-      postalCode: 'M5V 2T6',
+      postalCode: 'M5V 3A8',
       country: 'CA',
     },
-    deliveryOption: 'standard',
+    deliveryOption: 'express',
   });
   expect(orderResponse.status()).toBe(201);
   const { orderId } = await orderResponse.json();
