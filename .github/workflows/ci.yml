@@ -48,7 +48,8 @@ jobs:
           import { setTimeout as sleep } from 'node:timers/promises'
 
           const origin = 'http://127.0.0.1:3100'
-          const request = path => fetch(new URL(path, origin), {
+          const request = (path, options = {}) => fetch(new URL(path, origin), {
+            ...options,
             signal: AbortSignal.timeout(2000),
           })
           const deadline = Date.now() + 15000
@@ -76,7 +77,32 @@ jobs:
             assert.match(file.headers.get('content-type') ?? '', mime, path)
             assert.ok((await file.arrayBuffer()).byteLength, `${path} returned an empty body`)
           }
-          console.log(`Standalone storefront, health, and ${assets.length + 1} assets verified.`)
+          const catalogue = await request('/api/graphql', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operationName: 'StandaloneCatalogue',
+              query: `query StandaloneCatalogue($term: String!) {
+                products(query: $term, pageSize: 1) {
+                  items { slug name priceCents }
+                  totalItems
+                }
+              }`,
+              variables: { term: 'Aster Task Lamp' },
+            }),
+          })
+          assert.equal(catalogue.status, 200, 'Standalone catalogue must accept GraphQL POST')
+          const result = await catalogue.json()
+          assert.equal(result.errors, undefined, JSON.stringify(result.errors))
+          const products = result.data?.products
+          assert.equal(products?.totalItems, 1, 'Expected the known demo catalogue fixture')
+          assert.equal(products.items.length, 1)
+          const [product] = products.items
+          assert.equal(product.slug, 'aster-task-lamp')
+          assert.equal(product.name, 'Aster Task Lamp')
+          assert.ok(Number.isInteger(product.priceCents) && product.priceCents > 0)
+
+          console.log(`Standalone storefront, health, catalogue, and ${assets.length + 1} assets verified.`)
           JS
       - run: npm run build
 
