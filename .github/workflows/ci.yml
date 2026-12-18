@@ -102,7 +102,29 @@ jobs:
           assert.equal(product.name, 'Aster Task Lamp')
           assert.ok(Number.isInteger(product.priceCents) && product.priceCents > 0)
 
-          console.log(`Standalone storefront, health, catalogue, and ${assets.length + 1} assets verified.`)
+          const deliveryQuote = async (country, postalCode) => {
+            const response = await request('/api/delivery/quote', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ country, postalCode, subtotalCents: 5000 }),
+            })
+            return { status: response.status, body: await response.json() }
+          }
+          const canadianQuote = await deliveryQuote('CA', 'M5V 2T6')
+          assert.equal(canadianQuote.status, 200)
+          assert.equal(canadianQuote.body.destination, 'M5V 2T6, CA')
+          assert.deepEqual(
+            canadianQuote.body.options.map(({ id, priceCents }) => [id, priceCents]),
+            [['standard', 699], ['express', 1499]],
+          )
+          const invalidUSQuote = await deliveryQuote('US', 'M5V 2T6')
+          assert.equal(invalidUSQuote.status, 400)
+          assert.equal(invalidUSQuote.body.options, undefined)
+          const usQuote = await deliveryQuote('US', '10001')
+          assert.equal(usQuote.status, 200)
+          assert.equal(usQuote.body.destination, '10001, US')
+
+          console.log(`Standalone storefront, health, catalogue, delivery quotes, and ${assets.length + 1} assets verified.`)
           JS
       - run: npm run build
 
