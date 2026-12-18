@@ -39,6 +39,27 @@ npm run build:next
 npm run start:next
 ```
 
+To verify the same standalone artifact that Docker runs, copy the static assets into it and start the generated server (Bash):
+
+```bash
+npm run build:next
+artifact=.next-official/standalone
+mkdir -p "$artifact/public" "$artifact/.next-official/static"
+cp -R public/. "$artifact/public/"
+cp -R .next-official/static/. "$artifact/.next-official/static/"
+HOSTNAME=127.0.0.1 PORT=3100 node "$artifact/server.js"
+```
+
+In a second terminal, check the deployed HTTP surface rather than importing the route handlers:
+
+```bash
+curl -fsS http://127.0.0.1:3100/api/health
+curl -fsS -o /dev/null http://127.0.0.1:3100/
+curl -fsS -o /dev/null http://127.0.0.1:3100/og.png
+```
+
+The health endpoint should return `{"status":"ok","service":"northstar-commerce"}`. To check bundling as well, load the storefront on port 3100 and confirm its CSS and scripts under `/_next/static/` load. These checks cover the Node artifact only, not the separate Workers build or any live commerce integration.
+
 Container build:
 
 ```bash
@@ -67,7 +88,7 @@ GraphQL catalogue query:
 ```bash
 curl -X POST http://localhost:3000/api/graphql \
   -H "Content-Type: application/json" \
-  -d '{"query":"{ products(first: 3, query: \"lamp\") { nodes { slug name priceCents } totalCount } }"}'
+  -d '{"query":"{ products(pageSize: 3, query: \"lamp\") { items { slug name priceCents } totalItems } }"}'
 ```
 
 Delivery quotes and orders use `POST /api/delivery/quote` and `POST /api/orders`. Order requests require an `Idempotency-Key` header. The server rejects client-supplied prices and calculates totals from trusted fixture data.

@@ -29,6 +29,103 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:next
+      - name: Smoke-test the packaged Next.js server
+        shell: bash
+        run: |
+          artifact=.next-official/standalone
+          mkdir -p "$artifact/public" "$artifact/.next-official/static"
+          cp -R public/. "$artifact/public/"
+          cp -R .next-official/static/. "$artifact/.next-official/static/"
+
+          log="$RUNNER_TEMP/northstar-standalone.log"
+          HOSTNAME=127.0.0.1 PORT=3100 node "$artifact/server.js" >"$log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          trap 'cat "$log"' ERR
+
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { setTimeout as sleep } from 'node:timers/promises'
+
+          const origin = 'http://127.0.0.1:3100'
+          const request = (path, options = {}) => fetch(new URL(path, origin), {
+            ...options,
+            signal: AbortSignal.timeout(2000),
+          })
+          const deadline = Date.now() + 15000
+          let health
+          while (Date.now() < deadline) {
+            health = await request('/api/health').catch(() => undefined)
+            if (health?.ok) break
+            await health?.body?.cancel()
+            await sleep(250)
+          }
+          assert.ok(health?.ok, 'Standalone server did not become healthy')
+          assert.deepEqual(await health.json(), { status: 'ok', service: 'northstar-commerce' })
+
+          const page = await request('/')
+          assert.ok(page.ok, `Storefront returned HTTP ${page.status}`)
+          const html = await page.text()
+          const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)]
+            .map(match => match[1].replaceAll('&amp;', '&')))]
+          assert.ok(assets.some(path => path.split('?')[0].endsWith('.css')), 'Missing stylesheet reference')
+          assert.ok(assets.some(path => path.split('?')[0].endsWith('.js')), 'Missing script reference')
+          for (const path of [...assets, '/og.png']) {
+            const file = await request(path)
+            assert.ok(file.ok, `${path} returned HTTP ${file.status}`)
+            const mime = path === '/og.png' ? /^image\/png/ : path.split('?')[0].endsWith('.css') ? /^text\/css/ : /javascript/
+            assert.match(file.headers.get('content-type') ?? '', mime, path)
+            assert.ok((await file.arrayBuffer()).byteLength, `${path} returned an empty body`)
+          }
+          const catalogue = await request('/api/graphql', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operationName: 'StandaloneCatalogue',
+              query: `query StandaloneCatalogue($term: String!) {
+                products(query: $term, pageSize: 1) {
+                  items { slug name priceCents }
+                  totalItems
+                }
+              }`,
+              variables: { term: 'Aster Task Lamp' },
+            }),
+          })
+          assert.equal(catalogue.status, 200, 'Standalone catalogue must accept GraphQL POST')
+          const result = await catalogue.json()
+          assert.equal(result.errors, undefined, JSON.stringify(result.errors))
+          const products = result.data?.products
+          assert.equal(products?.totalItems, 1, 'Expected the known demo catalogue fixture')
+          assert.equal(products.items.length, 1)
+          const [product] = products.items
+          assert.equal(product.slug, 'aster-task-lamp')
+          assert.equal(product.name, 'Aster Task Lamp')
+          assert.ok(Number.isInteger(product.priceCents) && product.priceCents > 0)
+
+          const deliveryQuote = async (country, postalCode) => {
+            const response = await request('/api/delivery/quote', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ country, postalCode, subtotalCents: 5000 }),
+            })
+            return { status: response.status, body: await response.json() }
+          }
+          const canadianQuote = await deliveryQuote('CA', 'M5V 2T6')
+          assert.equal(canadianQuote.status, 200)
+          assert.equal(canadianQuote.body.destination, 'M5V 2T6, CA')
+          assert.deepEqual(
+            canadianQuote.body.options.map(({ id, priceCents }) => [id, priceCents]),
+            [['standard', 699], ['express', 1499]],
+          )
+          const invalidUSQuote = await deliveryQuote('US', 'M5V 2T6')
+          assert.equal(invalidUSQuote.status, 400)
+          assert.equal(invalidUSQuote.body.options, undefined)
+          const usQuote = await deliveryQuote('US', '10001')
+          assert.equal(usQuote.status, 200)
+          assert.equal(usQuote.body.destination, '10001, US')
+
+          console.log(`Standalone storefront, health, catalogue, delivery quotes, and ${assets.length + 1} assets verified.`)
+          JS
       - run: npm run build
 
   browser:
