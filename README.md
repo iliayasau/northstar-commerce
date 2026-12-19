@@ -2,9 +2,15 @@
 
 ![Northstar Supply catalogue still life](public/og.png)
 
-Northstar Commerce is an original, AI-assisted portfolio application by Ilia Yasau. It uses a fictional storefront to demonstrate senior full-stack engineering decisions without presenting demo data, integrations, or scale as production experience.
+Northstar Commerce is a portfolio application by Ilia Yasau. It uses a fictional storefront to demonstrate senior full-stack engineering decisions without presenting demo data, integrations, or scale as production experience.
 
 The app includes a server-rendered catalogue, shareable search/filter/sort/pagination state, product details, a persistent browser cart, address-aware delivery quotes, and a validated order-confirmation flow. Prices, inventory, reviews, carriers, taxes, and fulfilment are fixtures; no payment is taken and customer details are not stored.
+
+## Screenshots
+
+![Northstar storefront catalogue](docs/screenshots/catalogue-desktop.png)
+
+[View the checkout screen](docs/screenshots/checkout-desktop.png). Both screenshots show the local production build with fictional demo data.
 
 ## Stack and runtime
 
@@ -108,6 +114,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the in-app `/architecture` 
 
 Northstar Supply is fictional. The catalogue fixtures, stock, reviews, fixed delivery services, 13%/8% illustrative tax rules, and order references are demo data. There is no database, payment processor, identity provider, rate limiter, fraud system, tax engine, carrier API, email, analytics, or fulfilment side effect. A production implementation would add durable storage, transactional inventory, a payment boundary, an outbox, privacy controls, observability, and load/security testing.
 
-## AI-assisted development disclosure
+## Project scope
 
-The product concept, code, tests, documentation, and visual assets were created as an original portfolio exercise through AI-assisted collaboration directed and reviewed by Ilia Yasau. No employer, client, proprietary, or NDA-bound code is represented here.
+Northstar Commerce is a standalone portfolio exercise. No employer, client, proprietary, or NDA-bound code is represented here.
