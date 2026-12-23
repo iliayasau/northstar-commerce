@@ -3,17 +3,23 @@ import type { CartLineInput } from './types';
 
 export class OrderConflict extends Error {}
 
+export function deliveryPriceCents(
+  subtotalCents: number,
+  delivery: 'standard' | 'express',
+) {
+  if (!Number.isSafeInteger(subtotalCents) || subtotalCents < 0) {
+    throw new RangeError('Subtotal must be non-negative integer cents.');
+  }
+  return delivery === 'express' ? 1499 : subtotalCents >= 7500 ? 0 : 699;
+}
+
 /** All money is integer cents. Tax rates are illustrative demo policy, not a tax engine. */
 export function calculateTotals(
   subtotalCents: number,
   delivery: 'standard' | 'express',
   country: 'CA' | 'US',
 ) {
-  if (!Number.isSafeInteger(subtotalCents) || subtotalCents < 0) {
-    throw new RangeError('Subtotal must be non-negative integer cents.');
-  }
-  const deliveryCents =
-    delivery === 'express' ? 1499 : subtotalCents >= 7500 ? 0 : 699;
+  const deliveryCents = deliveryPriceCents(subtotalCents, delivery);
   const taxBasisPoints = country === 'CA' ? 1300 : 800;
   const taxCents = Math.round(
     ((subtotalCents + deliveryCents) * taxBasisPoints) / 10_000,
