@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { deliveryPriceCents } from '@/lib/commerce/order';
 import { validPostalCode } from '@/lib/commerce/validation';
 
 export const runtime = 'nodejs';
@@ -27,8 +28,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const standardPrice = parsed.data.subtotalCents >= 7500 ? 0 : 699;
-
   return NextResponse.json(
     {
       destination: `${parsed.data.postalCode.toUpperCase()}, ${parsed.data.country}`,
@@ -36,14 +35,14 @@ export async function POST(request: Request) {
         {
           id: 'standard',
           label: 'Tracked standard',
-          priceCents: standardPrice,
+          priceCents: deliveryPriceCents(parsed.data.subtotalCents, 'standard'),
           estimatedDays: { min: 3, max: 5 },
           carbonNeutral: true,
         },
         {
           id: 'express',
           label: 'Priority express',
-          priceCents: 1499,
+          priceCents: deliveryPriceCents(parsed.data.subtotalCents, 'express'),
           estimatedDays: { min: 1, max: 2 },
           carbonNeutral: false,
         },
