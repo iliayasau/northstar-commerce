@@ -12,6 +12,7 @@ import {
 
 import type { CartLineInput } from '@/lib/commerce/types';
 import { getProductBySlug } from '@/lib/commerce/products';
+import { parseStoredCart } from '@/lib/commerce/stored-cart';
 
 const STORAGE_KEY = 'northstar-cart-v1';
 
@@ -25,28 +26,6 @@ type CartContextValue = {
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-
-function parseStoredCart(value: string | null): CartLineInput[] {
-  if (!value) return [];
-
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed.filter(
-      (line): line is CartLineInput =>
-        typeof line === 'object' &&
-        line !== null &&
-        typeof (line as CartLineInput).slug === 'string' &&
-        Number.isInteger((line as CartLineInput).quantity) &&
-        (line as CartLineInput).quantity > 0 &&
-        (line as CartLineInput).quantity <= 10 &&
-        Boolean(getProductBySlug((line as CartLineInput).slug)),
-    );
-  } catch {
-    return [];
-  }
-}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLineInput[]>([]);
