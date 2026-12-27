@@ -56,6 +56,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const sort = (first(params.sort) ?? 'featured') as ProductSort;
   const page = Number.parseInt(first(params.page) ?? '1', 10) || 1;
   const result = searchProducts({ query, category, sort, page, pageSize: 6 });
+  const matchingTotal = category ? searchProducts({ query }).totalItems : result.totalItems;
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -156,11 +157,11 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             <ul className="mt-3 space-y-1">
               <li>
                 <Link href={pageHref(1, query, '', sort)} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${!category ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>
-                  <span>All products</span><span className="font-mono text-xs">15</span>
+                  <span>All products</span><span className="font-mono text-xs">{matchingTotal}</span>
                 </Link>
               </li>
               {PRODUCT_CATEGORIES.map((item) => {
-                const count = searchProducts({ category: item, pageSize: 24 }).totalItems;
+                const count = searchProducts({ query, category: item }).totalItems;
                 return (
                   <li key={item}>
                     <Link href={pageHref(1, query, item, sort)} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${category === item ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>
