@@ -25,13 +25,23 @@ type ConfirmedOrder = {
 };
 
 async function readJson<T>(response: Response): Promise<T> {
-  const body = (await response.json()) as T & { message?: string };
+  const fallback = 'The commerce service could not complete the request.';
+  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(
-      body.message ?? 'The commerce service could not complete the request.',
-    );
+    const message =
+      body !== null &&
+      typeof body === 'object' &&
+      'message' in body &&
+      typeof body.message === 'string' &&
+      body.message.trim()
+        ? body.message
+        : fallback;
+    throw new Error(message);
   }
-  return body;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw new Error(fallback);
+  }
+  return body as T;
 }
 
 export async function requestDeliveryQuote(input: {
