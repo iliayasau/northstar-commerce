@@ -20,6 +20,7 @@ const receipts = new Map<
   { fingerprint: string; receipt: Receipt; expiresAt: number }
 >();
 const REPLAY_WINDOW_MS = 15 * 60 * 1000;
+const MAX_RECEIPTS = 200;
 
 export async function POST(request: Request) {
   const key = request.headers.get('Idempotency-Key');
@@ -63,6 +64,25 @@ export async function POST(request: Request) {
   }
   try {
     const subtotalCents = priceCart(parsed.data.lines);
+    if (receipts.size >= MAX_RECEIPTS) {
+      const earliestExpiry = Math.min(
+        ...Array.from(receipts.values(), (entry) => entry.expiresAt),
+      );
+      const retryAfter = Math.max(1, Math.ceil((earliestExpiry - now) / 1000));
+      return NextResponse.json(
+        {
+          message:
+            'Order confirmation is temporarily busy. Please try again later.',
+        },
+        {
+          status: 503,
+          headers: {
+            'Cache-Control': 'no-store',
+            'Retry-After': String(retryAfter),
+          },
+        },
+      );
+    }
     const receipt: Receipt = {
       orderId: `NS-${randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`,
       status: 'confirmed',
@@ -72,7 +92,6 @@ export async function POST(request: Request) {
         parsed.data.address.country,
       ),
     };
-    if (receipts.size >= 200) receipts.delete(receipts.keys().next().value!);
     receipts.set(key, {
       fingerprint,
       receipt,
