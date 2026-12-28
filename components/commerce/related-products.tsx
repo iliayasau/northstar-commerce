@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { ProductCard } from './product-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Product } from '@/lib/commerce/types';
-import { fetchRelatedProducts } from '@/lib/integrations/catalogue-graphql-client';
+import { fetchRelatedProducts, type RelatedProduct } from '@/lib/integrations/catalogue-graphql-client';
 
 export function RelatedProducts({
   category,
@@ -14,7 +13,7 @@ export function RelatedProducts({
   category: string;
   excludeSlug: string;
 }) {
-  const [products, setProducts] = useState<Product[] | null>(null);
+  const [products, setProducts] = useState<RelatedProduct[] | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {

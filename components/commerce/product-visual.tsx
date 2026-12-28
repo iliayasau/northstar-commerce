@@ -56,7 +56,7 @@ export function ProductVisual({
   product,
   className = '',
 }: {
-  product: Product;
+  product: Omit<Product, 'featuredRank'>;
   className?: string;
 }) {
   const Icon = productIcons[product.slug as keyof typeof productIcons] ?? PackageOpen;

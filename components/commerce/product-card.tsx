@@ -14,7 +14,7 @@ import {
 import { formatMoney } from '@/lib/commerce/money';
 import type { Product } from '@/lib/commerce/types';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product }: { product: Omit<Product, 'featuredRank'> }) {
   return (
     <Card className="gap-0 rounded-2xl bg-card shadow-[0_18px_45px_rgb(17_47_42/6%)] ring-border transition-transform duration-200 hover:-translate-y-1">
       <Link
