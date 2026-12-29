@@ -106,7 +106,7 @@ Delivery quotes and orders use `POST /api/delivery/quote` and `POST /api/orders`
 - Money is integer cents. Cart lines are aggregated before stock validation, preventing duplicate-line quantity bypasses.
 - Delivery options are valid only for the address and subtotal that produced them. A changed basket or destination requires a fresh quote.
 - The local cart stores product slugs and quantities only. Checkout address details are validated in memory and omitted from the receipt.
-- Order replay protection is intentionally process-local: up to 200 receipts for 15 minutes. It demonstrates request semantics, not durable exactly-once execution across instances.
+- Order replay protection is intentionally process-local: up to 200 receipts for 15 minutes. New requests receive `503 Service Unavailable` with `Retry-After` when all slots are occupied; existing keys retain replay protection until their expiry. It demonstrates request semantics, not durable exactly-once execution across instances.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the in-app `/architecture` page for the system boundary and production evolution path.
 
