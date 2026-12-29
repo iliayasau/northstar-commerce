@@ -1,11 +1,50 @@
-import type { ProductConnection, ProductSort } from '@/lib/commerce/types';
+import { z } from 'zod';
+import { PRODUCT_CATEGORIES, type ProductSort } from '@/lib/commerce/types';
 
 type GraphQLError = { message: string; extensions?: Record<string, unknown> };
 
-type GraphQLResponse<TData> = {
-  data?: TData;
-  errors?: GraphQLError[];
-};
+const envelopeSchema = z.object({
+  data: z.unknown().optional(),
+  errors: z
+    .array(
+      z.object({
+        message: z.string().min(1),
+        extensions: z.record(z.string(), z.unknown()).optional(),
+      }),
+    )
+    .optional(),
+});
+
+const relatedProductsSchema = z.object({
+  products: z.object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        slug: z.string().min(1),
+        name: z.string(),
+        category: z.enum(PRODUCT_CATEGORIES),
+        description: z.string(),
+        priceCents: z.number().int().nonnegative(),
+        rating: z.number().min(0).max(5),
+        reviewCount: z.number().int().nonnegative(),
+        stock: z.number().int().nonnegative(),
+        color: z.string(),
+        materials: z.array(z.string()),
+        features: z.array(z.string()),
+      }),
+    ),
+    page: z.number().int().positive(),
+    pageSize: z.number().int().positive(),
+    totalItems: z.number().int().nonnegative(),
+    totalPages: z.number().int().positive(),
+  }),
+});
+
+export type RelatedProduct = z.infer<
+  typeof relatedProductsSchema
+>['products']['items'][number];
+
+const unavailableMessage = 'The catalogue service is unavailable.';
 
 export class CatalogueGraphQLError extends Error {
   constructor(
@@ -29,22 +68,28 @@ export async function executeCatalogueQuery<TData, TVariables extends object>(
     signal: options.signal,
   });
 
-  const body = (await response.json()) as GraphQLResponse<TData>;
+  const parsed = envelopeSchema.safeParse(
+    await response.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    throw new CatalogueGraphQLError(unavailableMessage, []);
+  }
+  const body = parsed.data;
   if (!response.ok || body.errors?.length || !body.data) {
     throw new CatalogueGraphQLError(
-      body.errors?.[0]?.message ?? 'The catalogue service is unavailable.',
+      body.errors?.[0]?.message ?? unavailableMessage,
       body.errors ?? [],
     );
   }
-  return body.data;
+  return body.data as TData;
 }
 
-export function fetchRelatedProducts(
+export async function fetchRelatedProducts(
   category: string,
   options: { signal?: AbortSignal } = {},
 ) {
-  return executeCatalogueQuery<
-    { products: ProductConnection },
+  const result = await executeCatalogueQuery<
+    unknown,
     { category: string; sort: ProductSort; pageSize: number }
   >(
     `
@@ -74,4 +119,9 @@ export function fetchRelatedProducts(
     { category, sort: 'rating', pageSize: 4 },
     options,
   );
+  const parsed = relatedProductsSchema.safeParse(result);
+  if (!parsed.success) {
+    throw new CatalogueGraphQLError(unavailableMessage, []);
+  }
+  return parsed.data;
 }
