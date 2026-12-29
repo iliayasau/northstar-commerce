@@ -1,30 +1,42 @@
+import { z } from 'zod';
 import type { AddressInput, CartLineInput } from '@/lib/commerce/types';
 
-export type DeliveryOption = {
-  id: 'standard' | 'express';
-  label: string;
-  priceCents: number;
-  estimatedDays: { min: number; max: number };
-  carbonNeutral: boolean;
-};
+const moneySchema = z.number().int().nonnegative();
+const deliveryOptionSchema = z.object({
+  id: z.enum(['standard', 'express']),
+  label: z.string().min(1),
+  priceCents: moneySchema,
+  estimatedDays: z
+    .object({
+      min: z.number().int().nonnegative(),
+      max: z.number().int().nonnegative(),
+    })
+    .refine(({ min, max }) => min <= max),
+  carbonNeutral: z.boolean(),
+});
 
-type DeliveryQuote = {
-  destination: string;
-  options: DeliveryOption[];
-};
+export type DeliveryOption = z.infer<typeof deliveryOptionSchema>;
 
-type ConfirmedOrder = {
-  orderId: string;
-  status: 'confirmed';
-  totals: {
-    subtotalCents: number;
-    deliveryCents: number;
-    taxCents: number;
-    totalCents: number;
-  };
-};
+const deliveryQuoteSchema = z.object({
+  destination: z.string().min(1),
+  options: z.array(deliveryOptionSchema),
+});
 
-async function readJson<T>(response: Response): Promise<T> {
+const confirmedOrderSchema = z.object({
+  orderId: z.string().min(1),
+  status: z.literal('confirmed'),
+  totals: z.object({
+    subtotalCents: moneySchema,
+    deliveryCents: moneySchema,
+    taxCents: moneySchema,
+    totalCents: moneySchema,
+  }),
+});
+
+async function readJson<T>(
+  response: Response,
+  schema: z.ZodType<T>,
+): Promise<T> {
   const fallback = 'The commerce service could not complete the request.';
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
@@ -38,10 +50,9 @@ async function readJson<T>(response: Response): Promise<T> {
         : fallback;
     throw new Error(message);
   }
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    throw new Error(fallback);
-  }
-  return body as T;
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw new Error(fallback);
+  return parsed.data;
 }
 
 export async function requestDeliveryQuote(input: {
@@ -54,7 +65,7 @@ export async function requestDeliveryQuote(input: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  return readJson<DeliveryQuote>(response);
+  return readJson(response, deliveryQuoteSchema);
 }
 
 export async function placeOrder(input: {
@@ -75,5 +86,5 @@ export async function placeOrder(input: {
       lines: input.lines,
     }),
   });
-  return readJson<ConfirmedOrder>(response);
+  return readJson(response, confirmedOrderSchema);
 }
