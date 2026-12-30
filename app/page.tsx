@@ -52,7 +52,8 @@ function pageHref(
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const query = first(params.q)?.trim() ?? '';
-  const category = first(params.category)?.trim() ?? '';
+  const rawCategory = first(params.category)?.trim() ?? '';
+  const category = PRODUCT_CATEGORIES.find((item) => item.toLowerCase() === rawCategory.toLowerCase()) ?? rawCategory;
   const sort = (first(params.sort) ?? 'featured') as ProductSort;
   const page = Number.parseInt(first(params.page) ?? '1', 10) || 1;
   const result = searchProducts({ query, category, sort, page, pageSize: 6 });
@@ -143,9 +144,9 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         </div>
 
         <div className="mb-6 flex gap-2 overflow-x-auto pb-1 lg:hidden" aria-label="Filter by category">
-          <Link className={buttonVariants({ variant: !category ? 'default' : 'outline', size: 'sm' })} href={pageHref(1, query, '', sort)}>All</Link>
+          <Link aria-current={!category ? 'page' : undefined} className={buttonVariants({ variant: !category ? 'default' : 'outline', size: 'sm' })} href={pageHref(1, query, '', sort)}>All</Link>
           {PRODUCT_CATEGORIES.map((item) => (
-            <Link key={item} className={buttonVariants({ variant: category === item ? 'default' : 'outline', size: 'sm' })} href={pageHref(1, query, item, sort)}>
+            <Link key={item} aria-current={category === item ? 'page' : undefined} className={buttonVariants({ variant: category === item ? 'default' : 'outline', size: 'sm' })} href={pageHref(1, query, item, sort)}>
               {item}
             </Link>
           ))}
@@ -156,7 +157,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
             <h3 className="text-sm font-semibold">Category</h3>
             <ul className="mt-3 space-y-1">
               <li>
-                <Link href={pageHref(1, query, '', sort)} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${!category ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>
+                <Link aria-current={!category ? 'page' : undefined} href={pageHref(1, query, '', sort)} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${!category ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>
                   <span>All products</span><span className="font-mono text-xs">{matchingTotal}</span>
                 </Link>
               </li>
@@ -164,7 +165,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
                 const count = searchProducts({ query, category: item }).totalItems;
                 return (
                   <li key={item}>
-                    <Link href={pageHref(1, query, item, sort)} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${category === item ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>
+                    <Link aria-current={category === item ? 'page' : undefined} href={pageHref(1, query, item, sort)} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${category === item ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>
                       <span>{item}</span><span className="font-mono text-xs">{count}</span>
                     </Link>
                   </li>
