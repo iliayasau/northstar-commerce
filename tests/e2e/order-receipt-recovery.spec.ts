@@ -36,8 +36,12 @@ test('keeps the bag after contradictory receipt totals and retries the same orde
 
   const placeOrder = page.getByRole('button', { name: 'Place demo order' });
   await placeOrder.click();
-  await expect(page.getByRole('alert')).toHaveText(
-    /The commerce service could not complete the request/,
+  const error = page
+    .getByRole('alert')
+    .filter({ hasText: 'We need one more thing' });
+  await expect(error).toBeVisible();
+  await expect(error).toContainText(
+    'The commerce service could not complete the request.',
   );
   await expect(bag).toBeVisible();
   await expect(placeOrder).toBeEnabled();
