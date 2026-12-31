@@ -1,25 +1,51 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { requestDeliveryQuote } from '@/lib/integrations/commerce-rest-client';
+import {
+  placeOrder,
+  requestDeliveryQuote,
+} from '@/lib/integrations/commerce-rest-client';
 
-const input = { postalCode: 'M5V 2T6', country: 'CA' as const, subtotalCents: 5000 };
+const input = {
+  postalCode: 'M5V 2T6',
+  country: 'CA' as const,
+  subtotalCents: 5000,
+};
 const fallback = 'The commerce service could not complete the request.';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('commerce REST response failures', () => {
   it('shows a stable message when an upstream proxy returns HTML', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Service unavailable</html>', { status: 503 })));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response('<html>Service unavailable</html>', { status: 503 }),
+        ),
+    );
     await expect(requestDeliveryQuote(input)).rejects.toThrow(fallback);
   });
 
   it('shows a stable message when the response body is null', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(null, { status: 503 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json(null, { status: 503 })),
+    );
     await expect(requestDeliveryQuote(input)).rejects.toThrow(fallback);
   });
 
   it('keeps useful JSON errors supplied by the commerce API', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ message: 'Check the postal code.' }, { status: 400 })));
-    await expect(requestDeliveryQuote(input)).rejects.toThrow('Check the postal code.');
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ message: 'Check the postal code.' }, { status: 400 }),
+        ),
+    );
+    await expect(requestDeliveryQuote(input)).rejects.toThrow(
+      'Check the postal code.',
+    );
   });
 
   it('returns an unchanged valid JSON response', async () => {
@@ -28,8 +54,59 @@ describe('commerce REST response failures', () => {
     await expect(requestDeliveryQuote(input)).resolves.toEqual(quote);
   });
 
+  it('rejects a successful quote with malformed options', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({
+            destination: 'CA',
+            options: [{ id: 'standard', label: 'Standard', priceCents: '500' }],
+          }),
+        ),
+    );
+    await expect(requestDeliveryQuote(input)).rejects.toThrow(fallback);
+  });
+
+  it('rejects a malformed successful order receipt before checkout can clear the bag', async () => {
+    const address = {
+      firstName: 'Alex',
+      lastName: 'Morgan',
+      email: 'alex@example.com',
+      line1: '100 Demo Street',
+      city: 'Toronto',
+      region: 'ON',
+      postalCode: 'M5V 2T6',
+      country: 'CA' as const,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({
+            orderId: 'NS-DEMO',
+            status: 'confirmed',
+            totals: {},
+          }),
+        ),
+    );
+    await expect(
+      placeOrder({
+        address,
+        deliveryOption: 'standard',
+        lines: [{ slug: 'aster-task-lamp', quantity: 1 }],
+        idempotencyKey: 'test-order-key',
+      }),
+    ).rejects.toThrow(fallback);
+  });
+
   it('rejects an empty successful response rather than presenting invalid data', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
+    );
     await expect(requestDeliveryQuote(input)).rejects.toThrow(fallback);
   });
 });

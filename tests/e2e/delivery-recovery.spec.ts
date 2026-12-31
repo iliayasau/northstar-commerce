@@ -3,21 +3,41 @@ import { expect, test } from '@playwright/test';
 const outageCases = [
   {
     name: 'JSON service failure',
-    payload: { json: { message: 'Delivery options are temporarily unavailable.' } },
+    status: 503,
+    payload: {
+      json: { message: 'Delivery options are temporarily unavailable.' },
+    },
     message: 'Delivery options are temporarily unavailable.',
   },
   {
     name: 'HTML upstream failure',
-    payload: { contentType: 'text/html', body: '<html>Service unavailable</html>' },
+    status: 503,
+    payload: {
+      contentType: 'text/html',
+      body: '<html>Service unavailable</html>',
+    },
+    message: 'The commerce service could not complete the request.',
+  },
+  {
+    name: 'malformed successful response',
+    status: 200,
+    payload: {
+      json: {
+        destination: 'CA',
+        options: [{ id: 'standard', priceCents: '500' }],
+      },
+    },
     message: 'The commerce service could not complete the request.',
   },
 ];
 
-for (const { name, payload, message: outageMessage } of outageCases) {
-  test(`retries a failed delivery quote after ${name} without losing the address`, async ({ page }) => {
+for (const { name, status, payload, message: outageMessage } of outageCases) {
+  test(`retries a failed delivery quote after ${name} without losing the address`, async ({
+    page,
+  }) => {
     await page.route(
       '**/api/delivery/quote',
-      (route) => route.fulfill({ status: 503, ...payload }),
+      (route) => route.fulfill({ status, ...payload }),
       { times: 1 },
     );
 
@@ -29,7 +49,9 @@ for (const { name, payload, message: outageMessage } of outageCases) {
     const postalCode = page.getByLabel('Postal / ZIP code');
     const getOptions = page.getByRole('button', { name: 'Get options' });
     const placeOrder = page.getByRole('button', { name: 'Place demo order' });
-    const options = page.getByRole('group', { name: 'Choose a delivery option' });
+    const options = page.getByRole('group', {
+      name: 'Choose a delivery option',
+    });
 
     await street.fill('100 King Street');
     await postalCode.fill('M5V 2T6');
