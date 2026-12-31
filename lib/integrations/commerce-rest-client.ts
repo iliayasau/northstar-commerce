@@ -19,18 +19,27 @@ export type DeliveryOption = z.infer<typeof deliveryOptionSchema>;
 
 const deliveryQuoteSchema = z.object({
   destination: z.string().min(1),
-  options: z.array(deliveryOptionSchema),
+  options: z
+    .array(deliveryOptionSchema)
+    .refine(
+      (options) => new Set(options.map(({ id }) => id)).size === options.length,
+    ),
 });
 
 const confirmedOrderSchema = z.object({
   orderId: z.string().min(1),
   status: z.literal('confirmed'),
-  totals: z.object({
-    subtotalCents: moneySchema,
-    deliveryCents: moneySchema,
-    taxCents: moneySchema,
-    totalCents: moneySchema,
-  }),
+  totals: z
+    .object({
+      subtotalCents: moneySchema,
+      deliveryCents: moneySchema,
+      taxCents: moneySchema,
+      totalCents: moneySchema,
+    })
+    .refine(
+      ({ subtotalCents, deliveryCents, taxCents, totalCents }) =>
+        subtotalCents + deliveryCents + taxCents === totalCents,
+    ),
 });
 
 async function readJson<T>(

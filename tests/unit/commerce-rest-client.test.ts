@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { POST as orderPost } from '@/app/api/orders/route';
+import { POST as deliveryPost } from '@/app/api/delivery/quote/route';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   placeOrder,
@@ -57,14 +60,12 @@ describe('commerce REST response failures', () => {
   it('rejects a successful quote with malformed options', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json({
-            destination: 'CA',
-            options: [{ id: 'standard', label: 'Standard', priceCents: '500' }],
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        Response.json({
+          destination: 'CA',
+          options: [{ id: 'standard', label: 'Standard', priceCents: '500' }],
+        }),
+      ),
     );
     await expect(requestDeliveryQuote(input)).rejects.toThrow(fallback);
   });
@@ -82,15 +83,13 @@ describe('commerce REST response failures', () => {
     };
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json({
-            orderId: 'NS-DEMO',
-            status: 'confirmed',
-            totals: {},
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        Response.json({
+          orderId: 'NS-DEMO',
+          status: 'confirmed',
+          totals: {},
+        }),
+      ),
     );
     await expect(
       placeOrder({
@@ -100,6 +99,71 @@ describe('commerce REST response failures', () => {
         idempotencyKey: 'test-order-key',
       }),
     ).rejects.toThrow(fallback);
+  });
+
+  it('rejects duplicate delivery method identifiers returned by the quote API', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (_url, init) => {
+        const response = await deliveryPost(
+          new Request('http://localhost/api/delivery/quote', init),
+        );
+        const body = (await response.json()) as Awaited<
+          ReturnType<typeof requestDeliveryQuote>
+        >;
+        return Response.json({
+          ...body,
+          options: [body.options[0], body.options[0]],
+        });
+      }),
+    );
+    await expect(requestDeliveryQuote(input)).rejects.toThrow(fallback);
+  });
+
+  it('rejects contradictory receipt totals and recovers with the same idempotency key', async () => {
+    const order = {
+      address: {
+        firstName: 'Alex',
+        lastName: 'Morgan',
+        email: 'alex@example.com',
+        line1: '100 Demo Street',
+        city: 'Toronto',
+        region: 'ON',
+        postalCode: 'M5V 2T6',
+        country: 'CA' as const,
+      },
+      deliveryOption: 'standard' as const,
+      lines: [{ slug: 'aster-task-lamp', quantity: 1 }],
+      idempotencyKey: randomUUID(),
+    };
+    let first = true;
+    let reference = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (_url, init) => {
+        const response = await orderPost(
+          new Request('http://localhost/api/orders', init),
+        );
+        if (!first) {
+          expect(response.headers.get('Idempotency-Replayed')).toBe('true');
+          return response;
+        }
+        first = false;
+        const receipt = (await response.json()) as Awaited<
+          ReturnType<typeof placeOrder>
+        >;
+        reference = receipt.orderId;
+        return Response.json(
+          { ...receipt, totals: { ...receipt.totals, totalCents: 0 } },
+          { status: 201 },
+        );
+      }),
+    );
+    await expect(placeOrder(order)).rejects.toThrow(fallback);
+    await expect(placeOrder(order)).resolves.toMatchObject({
+      orderId: reference,
+      totals: { totalCents: 16724 },
+    });
   });
 
   it('rejects an empty successful response rather than presenting invalid data', async () => {
