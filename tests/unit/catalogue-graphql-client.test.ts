@@ -43,6 +43,45 @@ describe('related product response handling', () => {
     );
   });
 
+  it.each(['duplicate slug', 'duplicate id', 'unrelated category'] as const)(
+    'rejects a structurally valid response with %s',
+    async (defect) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async (_url, options) => {
+          const response = await graphqlPost(
+            new Request('http://localhost/api/graphql', options),
+          );
+          const body = (await response.json()) as {
+            data: {
+              products: {
+                items: Array<{ id: string; slug: string; category: string }>;
+              };
+            };
+          };
+          const [first, second] = body.data.products.items;
+          expect(first).toBeDefined();
+          expect(second).toBeDefined();
+          switch (defect) {
+            case 'duplicate slug':
+              second.slug = first.slug;
+              break;
+            case 'duplicate id':
+              second.id = first.id;
+              break;
+            case 'unrelated category':
+              second.category = 'Audio';
+              break;
+          }
+          return Response.json(body);
+        }),
+      );
+      await expect(fetchRelatedProducts('Workplace')).rejects.toBeInstanceOf(
+        CatalogueGraphQLError,
+      );
+    },
+  );
+
   it('reports a stable error for a null response envelope', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(null)));
     await expect(fetchRelatedProducts('Workplace')).rejects.toBeInstanceOf(

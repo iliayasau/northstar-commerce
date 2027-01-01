@@ -123,5 +123,17 @@ export async function fetchRelatedProducts(
   if (!parsed.success) {
     throw new CatalogueGraphQLError(unavailableMessage, []);
   }
+  const { items } = parsed.data.products;
+  const requestedCategory = category.trim().toLocaleLowerCase();
+  if (
+    new Set(items.map((item) => item.id)).size !== items.length ||
+    new Set(items.map((item) => item.slug)).size !== items.length ||
+    (requestedCategory &&
+      items.some(
+        (item) => item.category.toLocaleLowerCase() !== requestedCategory,
+      ))
+  ) {
+    throw new CatalogueGraphQLError(unavailableMessage, []);
+  }
   return parsed.data;
 }
